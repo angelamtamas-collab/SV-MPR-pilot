@@ -218,6 +218,20 @@ export function applyGrade(r) {
   r.letter = r.passFail ? (r.gradeOk ? "Pass" : "Fail") : letter(r.actual);
 }
 
+// Contract classes: courses outside Edgenuity that the teacher adds and fills in by hand.
+// Same columns as Edgenuity courses; a blank grade means "Not started"; a blank goal means on pace.
+export function contractRow() {
+  return { course: "Contract class", contract: true, started: false, actual: null, edgActual: null, overall: null, passFail: false,
+    letter: "—", gradeOk: null, percent: 0, goal: null, goalLabel: "Not started", completeOk: false, keep: true };
+}
+export function applyContract(r) {
+  r.started = r.actual !== null;
+  if (!r.started) { r.letter = "—"; r.gradeOk = null; r.goalLabel = "Not started"; r.completeOk = false; return; }
+  r.edgActual = r.actual; applyGrade(r);
+  r.goalLabel = r.goal === null ? "Goal: on pace" : `Goal: ${Math.round(r.goal)}%`;
+  r.completeOk = r.goal === null || r.percent >= r.goal - 5;
+}
+
 function matchSky(e, sky) {
   const f = e.first.toLowerCase();
   const c = sky.filter(s => s.last.toLowerCase() === e.last.toLowerCase() &&
@@ -405,7 +419,7 @@ export async function buildReport(PDFLib, st, opt) {
   center(`Monthly Progress Report - ${opt.month}`, W / 2, y, B, 14); y -= 24;
   text("Student Name: ", M, y, B); text(st.name, M + B.widthOfTextAtSize("Student Name: ", 10.5), y); y -= 14;
   text("Grade Level: ", M, y, B); text(st.grade || "", M + B.widthOfTextAtSize("Grade Level: ", 10.5), y); y -= 14;
-  text("Gradebook Snapshot: ", M, y, B); text("Imagine Edgenuity Group Progress", M + B.widthOfTextAtSize("Gradebook Snapshot: ", 10.5), y);
+  text("Gradebook Snapshot: ", M, y, B); text("Imagine Edgenuity Group Progress" + (st.courses.some(r => r.keep && r.contract) ? " and contract classes" : ""), M + B.widthOfTextAtSize("Gradebook Snapshot: ", 10.5), y);
   text("Date Taken: ", M + 332, y, B); text(opt.dateTaken || "", M + 335 + B.widthOfTextAtSize("Date Taken: ", 10.5), y); y -= 12;
 
   // Table
@@ -431,7 +445,7 @@ export async function buildReport(PDFLib, st, opt) {
     y -= hgt;
   }
   y -= 4;
-  for (const l of wrap((st.courses.some(r => r.keep && r.passFail) ? "Pass/Fail courses pass at 50%. " : "") + "Actual Grade is the Edgenuity Actual Grade: the grade on completed work, lowered when the student is behind pace. Percent Complete is time-weighted; Goal is where the student should be by this date based on the course calendar. Goal: on pace means the student is on or ahead of schedule.", I, 8, W - 2 * M)) { need(10); text(l, M, y - 7, I, 8, rgb(0.27, 0.27, 0.27)); y -= 10; }
+  for (const l of wrap((st.courses.some(r => r.keep && r.passFail) ? "Pass/Fail courses pass at 50%. " : "") + (st.courses.some(r => r.keep && r.contract) ? "Contract class grades and progress are entered by the teacher. " : "") + "Actual Grade is the Edgenuity Actual Grade: the grade on completed work, lowered when the student is behind pace. Percent Complete is time-weighted; Goal is where the student should be by this date based on the course calendar. Goal: on pace means the student is on or ahead of schedule.", I, 8, W - 2 * M)) { need(10); text(l, M, y - 7, I, 8, rgb(0.27, 0.27, 0.27)); y -= 10; }
   y -= 6;
   for (const l of wrap("See attached Session Log for detailed account of time logged into Edgenuity and number of activities completed.", B, 10.5, W - 2 * M)) { need(14); text(l, M, y - 9, B); y -= 14; }
   y -= 8; need(14); text("Student is making Satisfactory Monthly progress as evidenced by gradebook snapshot:", M, y - 9, B); y -= 14;

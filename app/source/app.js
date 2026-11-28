@@ -103,6 +103,7 @@ function combine() {
   const auto = $("autoCom").checked, prev = new Map(state.students.map(s => [s.key, s]));
   for (const s of students) {
     const old = prev.get(s.key);
+    if (old) { const extra = old.courses.filter(r => r.contract); if (extra.length) { s.courses.push(...extra); core.proposeChecks(s); } }
     if (old && old.commentSource === "edited") { s.comment = old.comment; s.commentSource = "edited"; }
     else { s.comment = auto ? core.draftComment(s) : ""; s.commentSource = auto ? "quick draft" : "not written"; }
   }
@@ -132,24 +133,44 @@ function card(st) {
   const build = () => {
     body.replaceChildren();
     if (st.flags.length) body.append(el("ul", { class: "flags" }, st.flags.map(f => el("li", { text: f }))));
-    const regrade = () => { core.proposeChecks(st); if (st.commentSource === "quick draft") st.comment = core.draftComment(st); build(); refreshChips(); };
+    const regrade = () => {
+      core.proposeChecks(st); if (st.commentSource === "quick draft") st.comment = core.draftComment(st);
+      setTimeout(() => { const id = document.activeElement && document.activeElement.id; build(); refreshChips(); const n = id && document.getElementById(id); if (n) n.focus(); }, 0);
+    };
+    const uid = (r, f) => `${f}-${st.key}-${st.courses.indexOf(r)}`.replace(/[^\w-]/g, "_");
+    const num = (v, lo, hi) => { if (String(v).trim() === "") return null; const x = parseFloat(v); return isNaN(x) || x < lo || x > hi ? undefined : Math.round(x * 10) / 10; };
+    const contractCells = r => [
+      el("td", {}, el("input", { type: "checkbox", id: uid(r, "keep"), checked: r.keep, "aria-label": "Include " + r.course, onchange: e => { r.keep = e.target.checked; regrade(); } }),
+        el("button", { type: "button", class: "ghost tiny", id: uid(r, "rm"), onclick: () => { st.courses.splice(st.courses.indexOf(r), 1); regrade(); } }, "Remove")),
+      el("td", {}, el("input", { type: "text", class: "namein", id: uid(r, "name"), value: r.course, "aria-label": "Contract class name", onchange: e => { r.course = e.target.value.trim() || "Contract class"; regrade(); } }),
+        el("div", { class: "mini", text: "Contract class" })),
+      el("td", {}, el("input", { type: "number", class: "gradein", id: uid(r, "grade"), min: "0", max: "110", step: "0.1", placeholder: "Not started", value: r.actual === null ? "" : r.actual.toFixed(1), "aria-label": "Actual grade for " + r.course,
+        onchange: e => { const v = num(e.target.value, 0, 110); if (v === undefined) { e.target.value = r.actual === null ? "" : r.actual.toFixed(1); return; } r.actual = v; core.applyContract(r); regrade(); } })),
+      el("td", {}, el("input", { type: "checkbox", id: uid(r, "pf"), checked: r.passFail, "aria-label": "Pass/Fail at 50% for " + r.course, onchange: e => { r.passFail = e.target.checked; core.applyContract(r); regrade(); } })),
+      el("td", { text: r.letter }), el("td", { class: "mini", text: "—" }),
+      el("td", {}, el("input", { type: "number", class: "pctin", id: uid(r, "pct"), min: "0", max: "100", step: "1", value: String(r.percent), "aria-label": "Percent complete for " + r.course,
+        onchange: e => { const v = num(e.target.value, 0, 100); if (v === undefined || v === null) { e.target.value = String(r.percent); return; } r.percent = Math.round(v); core.applyContract(r); regrade(); } })),
+      el("td", {}, el("input", { type: "number", class: "pctin", id: uid(r, "goal"), min: "0", max: "100", step: "1", placeholder: "on pace", value: r.goal === null ? "" : String(Math.round(r.goal)), "aria-label": "Goal percent for " + r.course,
+        onchange: e => { const v = num(e.target.value, 0, 100); if (v === undefined) { e.target.value = r.goal === null ? "" : String(Math.round(r.goal)); return; } r.goal = v; core.applyContract(r); regrade(); } })),
+      el("td", { text: r.started ? (r.completeOk ? "Yes" : "No") : "No" })];
     const gradeCell = r => {
       if (!r.started) return el("td", { text: "—" });
-      const inp = el("input", { type: "number", class: "gradein", min: "0", max: "110", step: "0.1", value: r.actual.toFixed(1), "aria-label": "Actual grade for " + r.course,
+      const inp = el("input", { type: "number", class: "gradein", id: uid(r, "grade"), min: "0", max: "110", step: "0.1", value: r.actual.toFixed(1), "aria-label": "Actual grade for " + r.course,
         onchange: e => { const v = parseFloat(e.target.value); if (isNaN(v) || v < 0 || v > 110) { e.target.value = r.actual.toFixed(1); return; } r.actual = Math.round(v * 10) / 10; core.applyGrade(r); regrade(); } });
       return el("td", {}, inp, r.actual !== r.edgActual ? el("div", { class: "mini", text: "Edgenuity: " + r.edgActual.toFixed(1) + "%" }) : null);
     };
-    const rows = st.courses.map(r => el("tr", {},
-      el("td", {}, el("input", { type: "checkbox", checked: r.keep, "aria-label": "Include " + r.course, onchange: e => { r.keep = e.target.checked; regrade(); } })),
+    const rows = st.courses.map(r => r.contract ? el("tr", { class: "contract" }, ...contractCells(r)) : el("tr", {},
+      el("td", {}, el("input", { type: "checkbox", id: uid(r, "keep"), checked: r.keep, "aria-label": "Include " + r.course, onchange: e => { r.keep = e.target.checked; regrade(); } })),
       el("td", { text: r.course }), gradeCell(r),
-      el("td", {}, r.started ? el("input", { type: "checkbox", checked: r.passFail, "aria-label": "Pass/Fail at 50% for " + r.course, onchange: e => { r.passFail = e.target.checked; core.applyGrade(r); regrade(); } }) : null),
+      el("td", {}, r.started ? el("input", { type: "checkbox", id: uid(r, "pf"), checked: r.passFail, "aria-label": "Pass/Fail at 50% for " + r.course, onchange: e => { r.passFail = e.target.checked; core.applyGrade(r); regrade(); } }) : null),
       el("td", { text: r.letter }), el("td", { class: "mini", text: r.started ? r.overall.toFixed(1) + "%" : "—" }),
       el("td", { text: r.started ? r.percent + "%" : "0%" }), el("td", { text: r.goalLabel.replace("Goal: ", "") }),
       el("td", { text: r.started ? (r.completeOk ? "Yes" : "No") : "No" })));
     body.append(el("div", { class: "scroll" }, el("table", { class: "courses" },
       el("thead", {}, el("tr", {}, ["On report", "Course", "Actual grade", "P/F", "Grade", "Overall", "Complete", "Goal", "On target"].map(h => el("th", { text: h })))),
       el("tbody", {}, rows))),
-      el("p", { class: "mini", text: "Type in the Actual grade box to add extra credit. Tick P/F to grade a course Pass/Fail (passes at 50%). Overall is shown for comparison only and is not on the report." }));
+      el("div", { class: "toolbar" }, el("button", { type: "button", class: "ghost", id: "addc-" + st.key.replace(/[^\w-]/g, "_"), onclick: () => { st.courses.push(core.contractRow()); regrade(); } }, "+ Add contract class")),
+      el("p", { class: "mini", text: "Type in the Actual grade box to add extra credit. Tick P/F to grade a course Pass/Fail (passes at 50%). Overall is shown for comparison only and is not on the report. Contract classes are filled in by you: leave the grade blank for Not started, and leave Goal blank if the student is on pace." }));
     const recips = el("div", { class: "recips" }, el("label", { class: "f", text: "Email recipients (untick anyone who must not receive it)" }),
       st.recipients.length ? st.recipients.map(r => el("label", {}, el("input", { type: "checkbox", checked: r.send, onchange: e => { r.send = e.target.checked; refreshChips(); } }),
         el("span", { text: `${r.name} (${r.relationship}) ${r.email}` }))) : el("p", { class: "mini", text: "No email on file." }));

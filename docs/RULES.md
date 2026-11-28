@@ -6,6 +6,7 @@
 | Grade | Letter for the Actual Grade: A 93+, A- 90, B+ 87, B 83, B- 80, C+ 77, C 73, C- 70, D+ 67, D 60, F below 60 | Calculated |
 | Grade On Target? | Yes when the Actual Grade is 60% or above |
 | Teacher changes (web app) | The teacher can type a new Actual Grade (e.g. extra credit); the report uses it and the review screen shows the Edgenuity grade beside it. A course marked Pass/Fail shows Pass or Fail and passes at 50%. | Teacher | Calculated |
+| Contract classes (web app) | Added per student with **+ Add contract class**. The teacher fills in name, Actual Grade (blank = Not started), Pass/Fail, Percent Complete and Goal (blank = on pace). Same rules as Edgenuity courses: letter, passing at 60% (50% Pass/Fail), On Target when on pace or within 5 points of the goal. They count toward Satisfactory and appear in the summary. | Teacher |
 | Percent Complete | % (Time), rounded | Edgenuity |
 | Goal | Where the student should be today: %Time x Overall / Actual, capped at 100%. "On pace" when Actual equals Overall | Calculated |
 | Completion On Target? | Yes when on pace or within 5 points of the goal | Calculated |
