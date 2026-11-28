@@ -14,5 +14,5 @@ Live site (GitHub Pages): https://angelamtamas-collab.github.io/SV-MPR-pilot/
 2. Rebuild the single file: `python3 scripts/build_standalone.py`
 3. Open `app/index.html` and test with real exports before sharing it.
 
-The staff password is checked against a SHA-256 hash in `source/index.html` (search for `HASH`).
-To change it, replace that hash with the hash of the new password and rebuild.
+Staff passwords are checked against SHA-256 hashes in `source/index.html` (search for `HASHES`);
+any one of them opens the tool. To add or change a password, add or replace its hash and rebuild.
