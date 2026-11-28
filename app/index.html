@@ -657,7 +657,7 @@ async function buildReport(PDFLib, st, opt) {
   center(`Monthly Progress Report - ${opt.month}`, W / 2, y, B, 14); y -= 24;
   text("Student Name: ", M, y, B); text(st.name, M + B.widthOfTextAtSize("Student Name: ", 10.5), y); y -= 14;
   text("Grade Level: ", M, y, B); text(st.grade || "", M + B.widthOfTextAtSize("Grade Level: ", 10.5), y); y -= 14;
-  text("Gradebook Snapshot: ", M, y, B); text("Imagine Edgenuity Group Progress" + (st.courses.some(r => r.keep && r.contract) ? " and contract classes" : ""), M + B.widthOfTextAtSize("Gradebook Snapshot: ", 10.5), y);
+  text("Gradebook Snapshot:", M, y, B);
   text("Date Taken: ", M + 332, y, B); text(opt.dateTaken || "", M + 335 + B.widthOfTextAtSize("Date Taken: ", 10.5), y); y -= 12;
 
   // Table
